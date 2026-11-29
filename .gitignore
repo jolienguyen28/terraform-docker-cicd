@@ -1,0 +1,33 @@
+# Terraform provider downloads
+.terraform/
+
+# Terraform state files
+*.tfstate
+*.tfstate.*
+
+# Terraform variable files
+*.tfvars
+*.tfvars.json
+
+# Saved Terraform plans
+*.tfplan
+tfplan
+destroyplan
+
+# Terraform crash logs
+crash.log
+crash.*.log
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# IDE
+.vscode/
