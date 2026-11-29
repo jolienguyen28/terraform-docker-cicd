@@ -7,9 +7,10 @@ app = Flask(__name__)
 @app.get("/")
 def home():
     return jsonify(
-        message="Welcome to the Secure Web Application",
+        message="Welcome to the Automated CI/CD Secure Web Application",
         service="Flask Backend",
-        proxy="Nginx"
+        proxy="Nginx",
+        version="1.1.0",
     )
 
 

@@ -9,10 +9,14 @@ echo "Waiting for application..."
 curl -fsS --retry 15 --retry-delay 2 \
     --retry-connrefused "$BASE_URL/health" > /dev/null
 
-# Test 1: Main application endpoint
+# Test 1: Main application endpoint and deployed version
 curl -fsS "$BASE_URL/" |
-    jq -e '.service == "Flask Backend"' > /dev/null
-echo "[PASS] Main endpoint"
+    jq -e '.service == "Flask Backend" and .version == "1.1.0"' > /dev/null
+
+echo "[PASS] Main endpoint and application version"
+
+# Display deployed application response
+curl -fsS "$BASE_URL/" | jq .
 
 # Test 2: Health endpoint through Nginx
 curl -fsS "$BASE_URL/health" |
