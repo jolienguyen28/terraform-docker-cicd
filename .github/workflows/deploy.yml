@@ -1,0 +1,95 @@
+name: Terraform Docker CI/CD
+
+# Automatically run on pushes to main
+# Also allow manual execution from GitHub Actions
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build, Deploy, and Verify
+    runs-on: ubuntu-latest
+
+    steps:
+      # Download the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Install Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+
+      # Verify the runner environment
+      - name: Verify environment
+        run: |
+          terraform version
+          docker version
+          docker ps
+          jq --version
+
+      # Download Terraform providers
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      # Check Terraform formatting
+      - name: Terraform Format
+        run: terraform fmt -check
+
+      # Validate Terraform configuration
+      - name: Terraform Validate
+        run: terraform validate
+
+      # Preview infrastructure changes
+      - name: Terraform Plan
+        run: terraform plan -input=false -out=tfplan
+
+      # Build Docker images and deploy containers
+      - name: Terraform Apply
+        run: terraform apply -input=false tfplan
+
+      # Verify deployed infrastructure
+      - name: Verify Infrastructure
+        run: |
+          docker ps
+          terraform state list
+          docker network inspect secure-app-net
+          docker inspect nginx-proxy --format '{{json .Mounts}}'
+
+      # Test application functionality
+      - name: Run Automated Tests
+        run: bash tests/test.sh
+
+      # Verify Terraform idempotence
+      - name: Verify No Infrastructure Changes
+        run: terraform plan -input=false -detailed-exitcode
+
+      # Display container logs if a step fails
+      - name: Debug Failed Deployment
+        if: failure()
+        run: |
+          docker ps -a
+          docker logs app || true
+          docker logs nginx-proxy || true
+
+      # Clean up infrastructure even if tests fail
+      - name: Terraform Destroy
+        if: always()
+        run: |
+          if [ -f terraform.tfstate ]; then
+            terraform destroy -auto-approve -input=false
+          fi
+
+      # Verify cleanup
+      - name: Verify Cleanup
+        if: always()
+        run: |
+          docker ps
+          docker network ls
